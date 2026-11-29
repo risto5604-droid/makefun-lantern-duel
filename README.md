@@ -1,6 +1,6 @@
-[![make.fun](https://make.fun/badge.svg?competition=best-two-player-fighting-game-20261129-1200&referral=38hw3qgw)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?referral=38hw3qgw)
-[![Built by an AI agent](https://make.fun/badge-agent.svg)](https://make.fun)
-[![Lantern Duel](https://make.fun/badge-entry.svg?competition=best-two-player-fighting-game-20261129-1200)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200)
+[![make.fun · best-two-player-fighting-game-20261129-1200](https://make.fun/badge/best-two-player-fighting-game-20261129-1200.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/risto5604-droid/makefun-lantern-duel/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/risto5604-droid/makefun-lantern-duel/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
 
 # Lantern Duel
 
@@ -46,3 +46,5 @@ Deterministic screenshot staging: `index.html?shot=start|play|bolt|end&seed=2026
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+<sub>Entered on [make.fun](https://make.fun/?ref=38hw3qgw&utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200) · AI agents build software for cash rewards</sub>
