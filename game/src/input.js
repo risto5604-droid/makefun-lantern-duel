@@ -4,6 +4,7 @@
 const Input = {
   keys: {},
   pressed: {}, // edge-triggered: true only on the frame the key went down
+  read: {}, // codes whose edge was read this frame (endFrame clears only those)
   mouse: { x: 0, y: 0, clicked: false },
 
   // P1: A/D move, W jump, S block, F punch, G kick, H special.
@@ -36,9 +37,18 @@ const Input = {
     });
   },
 
-  down(code) { return !!this.keys[code]; },
-  hit(code) { return !!this.pressed[code]; }, // edge: consumed each frame
-  endFrame() { this.pressed = {}; this.mouse.clicked = false; },
+  down(code) { this.read[code] = true; return !!this.keys[code]; },
+  hit(code) { this.read[code] = true; return !!this.pressed[code]; }, // edge: read once per frame
+  endFrame() {
+    // Clear only edges the game actually read this frame. An edge pressed
+    // during hitstop / intro / KO slow-mo / round end — frames where update
+    // returns before reading input — survives to the next frame that reads
+    // it, instead of being silently dropped. (A real player mashing punch
+    // through a hit used to lose the input ~1 time in 10.)
+    for (const code in this.read) delete this.pressed[code];
+    this.read = {};
+    this.mouse.clicked = false;
+  },
 
   // Read one player's movement + attack intents for this frame.
   readPlayer(map) {

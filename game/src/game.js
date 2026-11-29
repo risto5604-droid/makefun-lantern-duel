@@ -13,6 +13,7 @@ const Game = {
   shake: 0,
   koSlow: 0,
   koFlash: 0,
+  burst: null, // {x, y, t, max} — shield-burst FX on a blocked hit
   p1: null,
   p2: null,
   projectiles: [],
@@ -58,6 +59,7 @@ const Game = {
     this.shake = 0;
     this.koSlow = 0;
     this.koFlash = 0;
+    this.burst = null;
     this.phase = this.staged ? this.phase : 'title';
     this.bannerT = 0;
   },
@@ -79,8 +81,15 @@ const Game = {
     this.shake = 0;
     this.koSlow = 0;
     this.koFlash = 0;
+    this.burst = null;
     this.phase = 'intro';
     this.bannerT = 0;
+  },
+
+  // Shield-burst FX: a bright ring + radiating sparks + a brief white flash
+  // at the point where a hit is blocked (bolt or melee). Lives ~16 frames.
+  addBurst(x, y) {
+    this.burst = { x, y, t: 0, max: 16 };
   },
 
   startMatch() {
@@ -125,7 +134,7 @@ const Game = {
       return;
     }
     if (shot === 'bolt') {
-      // Nara's spirit bolt mid-flight across the bridge.
+      // Nara's spirit bolt bursting on Kala's guard.
       this.phase = 'fight';
       this.round = 2;
       this.timeLeft = 33;
@@ -136,9 +145,19 @@ const Game = {
       this.p2.state = 'special'; this.p2.attack = 'special'; this.p2.stateT = 16;
       this.p2.hp = 71; this.p2.meter = 30; this.p2.roundsWon = 0;
       this.projectiles.push({
-        x: 640, y: LD.GROUND_Y - 105, vx: -10, owner: this.p2,
+        x: 462, y: LD.GROUND_Y - 105, vx: -10, owner: this.p2,
         dmg: 12, r: 15, life: 60, color: '#7ef0ff',
       });
+      // The bolt has just met Kala's guard: freeze the shield-burst
+      // mid-expansion so the collision reads in a still frame.
+      this.burst = { x: 452, y: LD.GROUND_Y - 95, t: 4, max: 16 };
+      for (let i = 0; i < 16; i++) {
+        const a = rnd() * Math.PI * 2;
+        this.sparks.push({
+          x: 452, y: LD.GROUND_Y - 95, vx: Math.cos(a) * (3 + rnd() * 7), vy: Math.sin(a) * 5 - 1,
+          life: 14, max: 20, color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#7ef0ff' : '#ffd166'), size: 4 + rnd() * 5,
+        });
+      }
       this.frame = 200;
       this.bannerT = 80; // past the FIGHT! banner so the bolt reads clearly
       return;
@@ -251,6 +270,10 @@ const Game = {
     updateProjectiles(this.projectiles, [this.p1, this.p2], this.particles, this.sparks);
     updateParticles(this.particles);
     updateParticles(this.sparks);
+    if (this.burst) {
+      this.burst.t++;
+      if (this.burst.t >= this.burst.max) this.burst = null;
+    }
 
     // A damaging hit freezes the action briefly and shakes the screen.
     if (this.p2.hp < hpBefore2 || this.p1.hp < hpBefore1) {
@@ -309,6 +332,7 @@ const Game = {
     }
     Render.drawParticles(ctx, this.particles);
     Render.drawParticles(ctx, this.sparks);
+    if (this.burst) Render.drawBurst(ctx, this.burst);
 
     if (this.phase === 'title') {
       this.titleBtn = Render.drawTitle(ctx, this.frame, Input.mouse);

@@ -177,6 +177,46 @@ const Render = {
     ctx.globalAlpha = 1;
   },
 
+  // Shield-burst on a blocked hit: expanding ring + radiating hit-sparks
+  // + a brief white flash. Drawn over the fighters, under the HUD.
+  drawBurst(ctx, b) {
+    const p = b.t / b.max; // 0 = impact, 1 = gone
+    const fade = 1 - p;
+    ctx.save();
+    // Brief white flash frame over the scene.
+    ctx.fillStyle = `rgba(255,244,220,${(0.16 * fade).toFixed(3)})`;
+    ctx.fillRect(0, 0, LD.W, LD.H);
+    // Bright core glow at the contact point.
+    const glow = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, 46);
+    glow.addColorStop(0, `rgba(255,255,255,${(0.9 * fade).toFixed(3)})`);
+    glow.addColorStop(0.5, `rgba(126,240,255,${(0.55 * fade).toFixed(3)})`);
+    glow.addColorStop(1, 'rgba(126,240,255,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(b.x, b.y, 46, 0, Math.PI * 2); ctx.fill();
+    // Expanding shield ring (+ a tighter white inner ring).
+    ctx.strokeStyle = `rgba(126,240,255,${(0.95 * fade).toFixed(3)})`;
+    ctx.lineWidth = 1 + 4 * fade;
+    ctx.beginPath(); ctx.arc(b.x, b.y, 18 + p * 56, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${(0.8 * fade).toFixed(3)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(b.x, b.y, 12 + p * 30, 0, Math.PI * 2); ctx.stroke();
+    // Radiating hit-sparks.
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.3;
+      const r0 = 20 + p * 30, r1 = 30 + p * 52;
+      ctx.strokeStyle = i % 2
+        ? `rgba(255,255,255,${(0.9 * fade).toFixed(3)})`
+        : `rgba(126,240,255,${(0.9 * fade).toFixed(3)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(b.x + Math.cos(a) * r0, b.y + Math.sin(a) * r0);
+      ctx.lineTo(b.x + Math.cos(a) * r1, b.y + Math.sin(a) * r1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
+
   // HUD text: thick dark outline + optional matte backing so it stays
   // readable over the busy lantern-bridge backdrop, even downscaled.
   hudText(ctx, text, x, y, font, fill) {

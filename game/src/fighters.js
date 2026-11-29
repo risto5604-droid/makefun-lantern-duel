@@ -148,6 +148,7 @@ function applyHit(att, def, mv, particles, sparks) {
     def.vx = att.facing * 2;
     def.meter = Math.min(100, def.meter + 4);
     spawnSparks(sparks, fighterFront(def), def.y - 95, 6, '#7ef0ff');
+    Game.addBurst(fighterFront(def), def.y - 95);
     AudioSys.block();
     return;
   }
