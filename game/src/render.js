@@ -177,66 +177,84 @@ const Render = {
     ctx.globalAlpha = 1;
   },
 
+  // HUD text: thick dark outline + optional matte backing so it stays
+  // readable over the busy lantern-bridge backdrop, even downscaled.
+  hudText(ctx, text, x, y, font, fill) {
+    ctx.save();
+    ctx.font = font;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 6; // ~3px outline on each side of the glyph
+    ctx.strokeStyle = 'rgba(12,4,20,0.95)';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = fill;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  },
+
+  // Translucent matte box sized to the text, drawn before hudText.
+  hudMatte(ctx, text, x, y, font, align) {
+    ctx.save();
+    ctx.font = font;
+    ctx.textAlign = align;
+    const w = ctx.measureText(text).width;
+    const x0 = align === 'right' ? x - w - 10 : align === 'center' ? x - w / 2 - 10 : x - 10;
+    ctx.fillStyle = 'rgba(10,4,18,0.55)';
+    ctx.fillRect(x0, y - 30, w + 20, 40);
+    ctx.restore();
+  },
+
   drawHUD(ctx, g) {
     const p1 = g.p1, p2 = g.p2;
     ctx.save();
-    // Top bar backing.
+    // Top bar backing (taller: room for 32px names + thicker bars).
     ctx.fillStyle = 'rgba(10,4,18,0.72)';
-    ctx.fillRect(0, 0, LD.W, 96);
+    ctx.fillRect(0, 0, LD.W, 180);
     // Health bars.
-    this.healthBar(ctx, 40, 26, 480, 26, p1.hp, p1.def, false);
-    this.healthBar(ctx, LD.W - 520, 26, 480, 26, p2.hp, p2.def, true);
-    // Names + round pips (pips sit clear of the names, beside the bars).
+    this.healthBar(ctx, 40, 24, 480, 38, p1.hp, p1.def, false);
+    this.healthBar(ctx, LD.W - 520, 24, 480, 38, p2.hp, p2.def, true);
+    // Names (32px bold, outlined, matte-backed) + titles.
+    const nameFont = 'bold 32px Georgia, serif';
+    const titleFont = '16px Georgia, serif';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 22px Georgia, serif';
-    ctx.fillText('P1 · ' + p1.def.name, 40, 74);
-    ctx.font = '15px Georgia, serif';
-    ctx.fillStyle = '#d8c9e8';
-    ctx.fillText(p1.def.title, 40, 92);
+    this.hudMatte(ctx, 'P1 · ' + p1.def.name, 40, 98, nameFont, 'left');
+    this.hudText(ctx, 'P1 · ' + p1.def.name, 40, 98, nameFont, '#fff');
+    this.hudText(ctx, p1.def.title, 40, 124, titleFont, '#d8c9e8');
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 22px Georgia, serif';
-    ctx.fillText(p2.def.name + ' · P2', LD.W - 40, 74);
-    ctx.font = '15px Georgia, serif';
-    ctx.fillStyle = '#d8c9e8';
-    ctx.fillText(p2.def.title, LD.W - 40, 92);
-    // Round pips.
+    this.hudMatte(ctx, p2.def.name + ' · P2', LD.W - 40, 98, nameFont, 'right');
+    this.hudText(ctx, p2.def.name + ' · P2', LD.W - 40, 98, nameFont, '#fff');
+    this.hudText(ctx, p2.def.title, LD.W - 40, 124, titleFont, '#d8c9e8');
+    // Round pips (flanking the timer, clear of names and bars).
     for (let i = 0; i < LD.ROUNDS_TO_WIN; i++) {
       ctx.fillStyle = i < p1.roundsWon ? '#ffd166' : 'rgba(255,255,255,0.25)';
-      ctx.beginPath(); ctx.arc(200 + i * 26, 66, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(LD.W / 2 - 80 - i * 26, 46, 8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = i < p2.roundsWon ? '#ffd166' : 'rgba(255,255,255,0.25)';
-      ctx.beginPath(); ctx.arc(LD.W - 200 - i * 26, 66, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(LD.W / 2 + 80 + i * 26, 46, 8, 0, Math.PI * 2); ctx.fill();
     }
-    // Timer in the middle.
+    // Timer in the middle (bigger circle + 40px digits, outlined).
     ctx.fillStyle = '#1a0b26';
-    ctx.beginPath(); ctx.arc(LD.W / 2, 48, 34, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = g.timeLeft <= 10 ? '#ff5a3c' : '#fff';
-    ctx.font = 'bold 30px Georgia, serif';
+    ctx.beginPath(); ctx.arc(LD.W / 2, 48, 42, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 4; ctx.stroke();
     ctx.textAlign = 'center';
-    ctx.fillText(String(Math.max(0, Math.ceil(g.timeLeft))), LD.W / 2, 59);
+    this.hudText(ctx, String(Math.max(0, Math.ceil(g.timeLeft))), LD.W / 2, 62,
+      'bold 40px Georgia, serif', g.timeLeft <= 10 ? '#ff5a3c' : '#fff');
     // Meter bars (below the subtitles, clear of them).
-    this.meterBar(ctx, 40, 104, 480, 12, p1.meter, p1.def, false);
-    this.meterBar(ctx, LD.W - 520, 104, 480, 12, p2.meter, p2.def, true);
-    ctx.font = 'bold 12px Georgia, serif';
-    ctx.fillStyle = p1.meter >= 25 ? '#7ef0ff' : '#9b8bb0';
+    this.meterBar(ctx, 40, 134, 480, 18, p1.meter, p1.def, false);
+    this.meterBar(ctx, LD.W - 520, 134, 480, 18, p2.meter, p2.def, true);
     ctx.textAlign = 'left';
-    ctx.fillText(p1.meter >= 25 ? 'SPECIAL READY — H' : 'METER', 40, 130);
-    ctx.fillStyle = p2.meter >= 25 ? '#7ef0ff' : '#9b8bb0';
+    this.hudText(ctx, p1.meter >= 25 ? 'SPECIAL READY — H' : 'METER', 40, 172,
+      'bold 15px Georgia, serif', p1.meter >= 25 ? '#7ef0ff' : '#9b8bb0');
     ctx.textAlign = 'right';
-    ctx.fillText(p2.meter >= 25 ? 'SPECIAL READY — /' : 'METER', LD.W - 40, 130);
+    this.hudText(ctx, p2.meter >= 25 ? 'SPECIAL READY — /' : 'METER', LD.W - 40, 172,
+      'bold 15px Georgia, serif', p2.meter >= 25 ? '#7ef0ff' : '#9b8bb0');
     // Round label.
-    ctx.fillStyle = '#e8d9f5';
-    ctx.font = 'bold 13px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('ROUND ' + g.round, LD.W / 2, 116);
+    this.hudText(ctx, 'ROUND ' + g.round, LD.W / 2, 118, 'bold 14px Georgia, serif', '#e8d9f5');
     ctx.restore();
   },
 
   healthBar(ctx, x, y, w, h, hp, def, flip) {
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+    ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
     ctx.fillStyle = '#3a0d16';
     ctx.fillRect(x, y, w, h);
     const pct = Math.max(0, hp / 100);
@@ -251,19 +269,22 @@ const Render = {
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     for (let i = 1; i < 10; i++) ctx.fillRect(x + (w * i) / 10 - 1, y, 2, h);
     ctx.strokeStyle = '#ffb347';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x - 4, y - 4, w + 8, h + 8);
   },
 
   meterBar(ctx, x, y, w, h, meter, def, flip) {
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
     ctx.fillStyle = '#0d2b3a';
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = def.bolt;
     const bw = w * (meter / 100);
     if (flip) ctx.fillRect(x + w - bw, y, bw, h);
     else ctx.fillRect(x, y, bw, h);
+    ctx.strokeStyle = 'rgba(126,240,255,0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
     if (meter >= 25) {
       ctx.fillStyle = 'rgba(255,255,255,0.5)';
       const mx = flip ? x + w - (w * 25) / 100 : x + (w * 25) / 100;
